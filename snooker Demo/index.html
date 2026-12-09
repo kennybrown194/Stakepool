@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cheat Shot Snooker</title>
+    <style>
+        body {
+            background-color: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+        }
+
+        h2 { margin-bottom: 10px; color: #d4af37; letter-spacing: 2px; }
+        
+        .game-wrapper {
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-radius: 8px;
+            background-color: #000;
+        }
+
+        canvas {
+            background-color: #2c7d3b; /* Green Felt */
+            cursor: crosshair;
+            display: block;
+        }
+
+        .ui-layer {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        #score {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 18px;
+            color: white;
+            background: rgba(0,0,0,0.5);
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-wrapper">
+        <canvas id="snookerCanvas" width="800" height="400"></canvas>
+        <div id="score">Balls Left: 16</div>
+        <div class="ui-layer" id="message" style="display:none;">GAME OVER</div>
+    </div>
+
+    <button onclick="initGame()" style="margin-top:20px; padding: 15px 30px;">Restart Game</button>
+
+<script>
+    const canvas = document.getElementById('snookerCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+
+    // --- Configuration ---
+    const BALL_RADIUS = 10;
+    const WALL_THICKNESS = 15;
+    let balls = [];
+    let cueBallVelocity = { x: 0, y: 0 }; // Physics for white ball
+    
+    // Input state
+    let isDragging = false;
+    let mousePos = { x: 0, y: 0 };
+
+    // --- Classes ---
+    
+    class Ball {
+        constructor(x, y, r, color) {
+            this.x = x;
+            this.y = y;
+            this.r = r;
+            this.color = color;
+            this.vx = 0;
+            this.vy = 0;
+            this.mass = 1; // Simplified mass
+        }
+
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+            
+            // Highlight to make it pop
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.closePath();
+
+            // Inner shadow for depth (simple gradient)
+            const grad = ctx.createRadialGradient(this.x - 3, this.y - 3, 2, this.x, this.y, this.r);
+            grad.addColorStop(0, 'rgba(255,255,255,0.8)');
+            grad.addColorStop(1, 'rgba(0,0,0,0.3)');
+            ctx.fillStyle = grad;
+            ctx.fill();
+        }
+
+        update() {
+            // Move ball
+            this.x += this.vx;
+            this.y += this.vy;
+
+            // Wall Collisions (Simple)
+            if (this.x > canvas.width - BALL_RADIUS) this.vx *= -1; 
+            else if (this.x < BALL_RADIUS) this.vx *= -1;
+            
+            if (this.y > canvas.height - BALL_RADIUS) this.vy *= -1;
+            else if (this.y < BALL_RADIUS) this.vy *= -1;
+
+            // Stop small drift to prevent jitter
+            if(Math.abs(this.vx) < 0.1) this.vx = 0;
+            if(Math.abs(this.vy) < 0.1) this.vy = 0;
+
+            // Potting Logic (If ball leaves table via corners)
+            // We don't check strict corners, just if it goes slightly off screen logic could be complex, 
+            // but simpler: If ball moves faster than friction, stop it. 
+            // For this simple version, we simulate pockets by checking boundaries? No, let's assume standard rules.
+        }
+    }
+
+    class CueStick {
+        constructor() {
+            this.x = 0;
+            this.y = 0;
+            this.angle = 0;
+        }
+    }
+
+    const stick = new CueStick();
+
+    // --- Physics Helper Functions ---
+
+    function checkCollisions() {
+        for (let i = 0; i < balls.length; i++) {
+            for (let j = i + 1; j < balls.length; j++) {
+                let b1 = balls[i];
+                let b2 = balls[j];
+
+                // Calculate distance between centers
+                let dx = b1.x - b2.x;
+                let dy = b1.y - b2.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < b1.r + b2.r) {
+                    // COLLISION DETECTED
+                    
+                    // 1. Resolve overlap (prevent balls sticking together)
+                    let angle = Math.atan2(dy, dx);
+                    let force = 0.5; 
+                    let correction = force * dist / (b1.r + b2.r);
+                    
+                    b1.x += Math.cos(angle) * correction;
+                    b1.y += Math.sin(angle) * correction;
+
+                    // 2. Resolve Velocity (Elastic Collision Logic)
+                    let v1 = { x: b1.vx, y: b1.vy };
+                    let v2 = { x: b2.vx, y: b2.vy };
+
+                    // Relative velocity
+                    let relVx = v1.x - v2.x;
+                    let relVy = v1.y - v2.y;
+
+                    // Velocity along collision normal
+                    let velAlongNormal = relVx * Math.cos(angle) + relVy * Math.sin(angle);
+
+                    // Do not resolve if velocities are separating
+                    if (velAlongNormal > 0) continue;
+
+                    // Impulse scalar (masses are equal here, so coefficient is usually 1 for elastic)
+                    let restitution = 0.85; 
+                    let impulse = -(1 + restitution) * velAlongNormal;
+
+                    // Apply impulse to velocities
+                    let impulseX = impulse * Math.cos(angle);
+                    let impulseY = impulse * Math.sin(angle);
+
+                    b1.vx -= impulseX;
+                    b1.vy -= impulseY;
+                    b2.vx += impulseX;
+                    b2.vy += impulseY;
+                }
+            }
+        }
+    }
+
+    // --- Game Logic ---
+
+    function initGame() {
+        balls = [];
+        scoreEl.innerText = "Balls Left: 16";
+        
+        // Setup Table Center (Cue Ball)
+        let cx = canvas.width / 2;
+        let cy = canvas.height / 3;
+        balls.push(new Ball(cx, cy, BALL_RADIUS, 'white'));
+
+        // Create Triangle formation
+        const startX = canvas.width * 0.75;
+        const startY = canvas.height / 2;
+        
+        for (let i = 1; i < 16; i++) {
+            let angle = (i - 1) * Math.PI / 8; // 15 degrees apart
+            let r = BALL_RADIUS + (BALL_RADIUS); // Radius of ring
+            
+            // Pythagoras to place them in a tight triangle
+            let ballX = startX + Math.cos(angle) * (r * i * 0.9);
+            let ballY = startY + Math.sin(angle) * (r * i * 0.9);
+
+            let color;
+            // Pattern: Red(12), Yellow(3), Blue(6), Pink(7), Black(8), Brown(5? no, standard is different)
+            // Let's do a simplified set: Reds + Yellows (Cue Ball setup)
+            
+            let colors = [
+                '#f40', // Red
+                '#ffde00', // Yellow
+                '#cc00ff' // Pink
+            ];
+
+            if (i <= 5) color = colors[1]; // Stripped Yellows
+            else color = colors[0]; // Reds
+
+            balls.push(new Ball(ballX, ballY, BALL_RADIUS, color));
+        }
+        
+        update();
+    }
+
+    function drawCue() {
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+
+        // Draw stick towards the target (the nearest non-white ball)
+        let targetX, targetY;
+        
+        // Find closest colored ball
+        let minDist = 999;
+        let target = null;
+
+        balls.forEach(b => {
+            if (b.color === 'white') return;
+            let d = Math.sqrt(Math.pow(b.x - canvas.width/2, 2) + Math.pow(b.y - canvas.height*0.3, 2));
+            if (d < minDist) {
+                minDist = d;
+                target = b;
+            }
+        });
+
+        if(target) {
+            // Aim line from bottom center to ball
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, canvas.height - BALL_RADIUS);
+            
+            // Interpolate towards the ball to make a triangle shape
+            let aimX = target.x;
+            let aimY = target.y - BALL_RADIUS;
+
+            ctx.lineTo(aimX, aimY);
+            ctx.stroke();
+
+            // Aim line from bottom center straight across
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, canvas.height);
+            ctx.lineTo(canvas.width / 2, canvas.height - BALL_RADIUS + minDist);
+            ctx.stroke();
+        }
+    }
+
+    function update() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        //ai beleive this code did not completely work
+    }
