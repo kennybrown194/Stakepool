@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breakline — 2D Snooker</title>
+  <meta name="description" content="A polished top-down 2D snooker practice game." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body><header class="topbar">
+      <a class="brand" href="./">
+        <span class="brand-mark"></span>
+        <span><small>✦STAKEOFF✦</small><br><strong>K3NNY</strong></span>
+      </a>
+      <div class="match-meta">
+        <span class="live-dot"></span> TWO PLAYER Pool <i>version 0.1</i> 
+      </div>
+      <div class="top-actions">
+        <button class="sound-btn" id="soundToggle" aria-pressed="false">◖ Sound on</button>
+        <button class="reset-btn" id="newFrame">↻ New frame</button>
+      </div>
+    </header>
+  <main class="app-shell">
+    <section class="game-layout">
+      <div class="table-column">
+        <div class="section-kicker">TABLE 02 / TWO PLAYER FRAME</div><hr>
+        <div class="table-heading">
+          <div>
+            <h1>StakeOff</h1>
+            <p><span class="Inst"><!--the span with the class instr is made by me, you can do anything with the code if you feel it needs changes-->Instructions</span><br>&nbsp;Place the cue. Read the angle. Make the break.</p>
+          </div>
+          <div class="turn-badge">
+            <span class="cue-dot"></span>
+            <span id="turnLabel">Player 1</span> to play</div>
+          </div>
+        <div class="table-frame">
+          <canvas id="table" aria-label="Interactive 2D snooker table"></canvas>
+        </div>
+        <div class="table-footer">
+          <span><b id="statusText">Aim with your mouse</b> · click the table to shoot</span>
+          <span id="shotCount">0 shots</span>
+        </div>
+      </div>
+
+      <aside class="control-panel">
+        <div class="panel-head">
+          <span class="section-kicker">FRAME CONTROL</span>
+          <h2>Stay on the line.</h2>
+          <p>Take turns after every stroke. Pot a ball, keep your break alive on the scoreboard, then hand the table over.</p>
+        </div>
+        <div class="score-card">
+          <div class="section-kicker">LIVE SCORE</div>
+          <div class="player-score-grid">
+            <div class="player-score active" id="playerCard0">
+              <span>PLAYER 1</span>
+              <strong id="score0">0</strong>
+              <small>BREAK <b id="break0">0</b></small>
+            </div>
+            <div class="player-score" id="playerCard1">
+              <span>PLAYER 2</span>
+              <strong id="score1">0</strong>
+              <small>BREAK <b id="break1">0</b></small>
+            </div>
+          </div>
+        </div>
+        <div class="power-control">
+          <div class="control-label">
+            <span>SHOT POWER</span>
+            <b id="powerValue">42%</b>
+          </div><input id="power" type="range" min="1" max="300" value="150" />
+          <div class="power-scale">
+            <span>SOFT</span>
+            <span>FIRM</span>
+          </div>
+        </div>
+        <div class="legend">
+          <span class="section-kicker">BALL VALUES</span>
+          <div class="legend-row">
+            <span class="ball-swatch red"></span>
+            <span>Red</span><b>1</b>
+          </div>
+          <div class="legend-row">
+            <span class="ball-swatch yellow"><!--found nothing in this place, be like sey na bug, i'll see what i can do with this later--></span>
+            <span>Yellow</span><b>2</b>
+          </div>
+          <div class="legend-row">
+            <span class="ball-swatch green"></span>
+            <span>Green</span><b>3</b>
+          </div>
+          <div class="legend-row"><span class="ball-swatch brown"></span>
+            <span>Brown</span><b>4</b>
+          </div>
+          <div class="legend-row">
+            <span class="ball-swatch blue"></span>
+            <span>Blue</span><b>5</b>
+          </div>
+          <div class="legend-row">
+            <span class="ball-swatch pink"></span>
+            <span>Pink</span>
+            <b>6</b>
+          </div>
+          <div class="legend-row">
+            <span class="ball-swatch black"></span>
+            <span>Black</span><b>7</b>
+          </div>
+        </div>
+        <div class="tip">
+          <span>i</span>
+          <p><strong>Quick tip</strong><br>
+            Move your cursor around the cue ball to line up. Longer aim lines show a firmer stroke.</p>
+          </div>
+        <footer class="panel-footer">
+          <span>BREAKLINE / 2D SNOOKER</span>
+          <span>v1.1</span>
+        </footer>
+      </aside>
+    </section>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>

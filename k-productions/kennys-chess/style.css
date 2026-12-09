@@ -1,0 +1,109 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: #171717;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 550px;
+  text-align: center;
+}
+
+h1 {
+  margin-bottom: 15px;
+  font-size: 30px;
+}
+
+#status {
+  margin-bottom: 15px;
+  font-size: 17px;
+  color: #ddd;
+}
+
+.board {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  border: 5px solid #333;
+}
+
+.square {
+  aspect-ratio: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  font-size: clamp(25px, 8vw, 55px);
+  user-select: none;
+}
+
+.light { background: #f0d9b5; }
+.dark { background: #b58863; }
+
+.white-piece {
+  color: #fff;
+  text-shadow: 1px 2px 3px #222;
+}
+
+.black-piece {
+  color: #171717;
+  text-shadow: 1px 1px 2px #eee;
+}
+
+.selected { background: #eab308 !important; }
+
+.possible::after {
+  content: "";
+  position: absolute;
+  width: 25%;
+  height: 25%;
+  border-radius: 50%;
+  background: #166534;
+  opacity: 0.65;
+}
+
+.possible.capture::after {
+  width: 85%;
+  height: 85%;
+  background: transparent;
+  border: 5px solid #166534;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+button {
+  padding: 12px 25px;
+  border: none;
+  border-radius: 7px;
+  background: #d97706;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:hover { background: #b45309; }
+
+.hint {
+  margin-top: 18px;
+  color: #aaa;
+  font-size: 13px;
+}
